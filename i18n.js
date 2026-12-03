@@ -157,3 +157,67 @@ var I18N = {
     selectCar: 'Select car', health: 'Car health', nextLevel: 'To next level', theme: 'Theme', theme_dark: '🌙 Dark', theme_light: '☀️ Light', theme_auto: '📱 System', about: 'About', catMulti: 'pick one or more', partCat: 'Part category', sharedCat: 'Shared across categories', aboutSub: 'Car Service Log', designDev: 'Design & Development:', rights: 'All Rights Reserved', noCopy: 'Copying or redistributing this program in any form without explicit permission from the author is prohibited.'
   }
 };
+
+I18N.ar.featuresBtn = '✨ مميزات CarHP';
+I18N.ar.featTitle = 'كل اللي عربيتك محتاجاه في تطبيق واحد';
+I18N.ar.featSub = 'سجل صيانة ذكي لعربيتك: بيفتكر بدالك، وبينبهك قبل ما تتفاجئ، وبيوريك الأرقام اللي تساعدك تاخد قرارك.';
+I18N.ar.featStats = [['{n}', 'ميزة'], ['100%', 'بياناتك على جهازك'], ['📶', 'شغال من غير نت']];
+I18N.ar.featGroups = [
+  ['🧰 سجل كامل', [
+    ['🛠️', 'كل زيارة بتفاصيلها', 'العطل وسببه، قطع الغيار وأسعارها، المصنعية، الورشة، والعداد وقتها.'],
+    ['🧩', 'أكتر من قسم في الزيارة', 'زيت وفرامل وكاوتش في نفس الزيارة، وكل قطعة بتتحسب على قسمها.'],
+    ['📷', 'صور الفواتير', 'صوّر الفاتورة أو الإيصال واحفظه جوه الزيارة، علشان ترجعله وقت الضمان.'],
+    ['🚗', 'أكتر من عربية', 'سجل منفصل لكل عربية عندك، وتنقل بينهم بضغطة.']
+  ]],
+  ['🔔 بيفتكر بدالك', [
+    ['🛡️', 'عداد الضمانات', 'ضمان كل قطعة بالشهور أو الكيلومترات، وتنبيه قبل ما يخلص، زي البطارية مثلاً.'],
+    ['🗓️', 'مواعيد الصيانة الدورية', 'بالتاريخ أو بالعداد، والتطبيق بينبهك لما الميعاد يقرب أو يعدّي.'],
+    ['🔁', 'كشف الأعطال المتكررة', 'بيلقط العطل اللي بيرجع تاني، وبيقولك اتكرر كام مرة وكلّفك قد إيه.'],
+    ['📅', 'تقويم الصيانة', 'كل الأعطال والصيانات ونهاية الضمانات على تقويم واحد.']
+  ]],
+  ['📊 أرقام تفهم منها', [
+    ['❤️', 'صحة العربية من 100', 'عداد بيقيس حالة عربيتك من التأخير في الصيانة والأعطال المتكررة.'],
+    ['🏁', 'مستوى LVL', 'عربيتك بتطلع لفل كل 10,000 كم، وتقدر تتابع المسافة للمستوى الجاي.'],
+    ['📈', 'تقارير ورسوم بيانية', 'تكاليف كل شهر وكل سنة، وحسب القسم ونوع الزيارة، وتكلفة كل 1000 كم.'],
+    ['🤔', 'أبيع ولا أكمّل؟', 'بيقارن الصيانة السنوية بقيمة العربية مع عمرها، علشان قرار البيع يبقى بالأرقام.']
+  ]],
+  ['🔒 بتاعك وبس', [
+    ['📤', 'تقرير تشاركه', 'تقرير بتاريخ صيانة العربية كامل تبعته للمشتري أو الورشة، وتقدر تخفي التكاليف.'],
+    ['🔐', 'خصوصية كاملة', 'من غير حساب ولا تسجيل دخول، وبياناتك مش بتتبعت لأي حد.'],
+    ['📶', 'شغال من غير نت', 'افتحه في أي مكان، حتى في جراج تحت الأرض.'],
+    ['💾', 'نسخة احتياطية', 'صدّر بياناتك في ملف ورجّعها على أي موبايل.'],
+    ['🌐', 'عربي وEnglish', 'واجهة باللغتين، ومظهر غامق أو فاتح على مزاجك.']
+  ]]
+];
+
+I18N.en.featuresBtn = '✨ CarHP features';
+I18N.en.featTitle = 'Everything your car needs, in one app';
+I18N.en.featSub = 'A smart service log that remembers for you, warns you before surprises, and shows the numbers behind every decision.';
+I18N.en.featStats = [['{n}', 'features'], ['100%', 'your data on your device'], ['📶', 'works offline']];
+I18N.en.featGroups = [
+  ['🧰 Complete history', [
+    ['🛠️', 'Every visit in detail', 'Fault and cause, parts and prices, labor, workshop and odometer reading.'],
+    ['🧩', 'Several categories per visit', 'Oil, brakes and tires in one visit, with each part counted in its own category.'],
+    ['📷', 'Receipt photos', 'Snap the invoice and keep it with the visit for warranty claims.'],
+    ['🚗', 'Multiple cars', 'A separate log for each car, switch with one tap.']
+  ]],
+  ['🔔 Remembers for you', [
+    ['🛡️', 'Warranty tracker', 'Warranty by months or km for every part, with a heads-up before it ends, like your battery.'],
+    ['🗓️', 'Service reminders', 'By date or odometer, with alerts when due or overdue.'],
+    ['🔁', 'Recurring fault radar', 'Spots faults that keep coming back, how often and what they cost.'],
+    ['📅', 'Service calendar', 'Repairs, services and warranty ends on one calendar.']
+  ]],
+  ['📊 Numbers that talk', [
+    ['❤️', 'Car health score', 'A 0–100 gauge based on overdue service and repeat faults.'],
+    ['🏁', 'LVL system', 'Your car levels up every 10,000 km, with progress to the next level.'],
+    ['📈', 'Reports & charts', 'Monthly and yearly costs, by category and visit type, plus cost per 1000 km.'],
+    ['🤔', 'Keep or sell?', 'Compares yearly upkeep with the car\'s value and age so you decide on facts.']
+  ]],
+  ['🔒 Yours only', [
+    ['📤', 'Shareable report', 'Send the full service history to a buyer or workshop, with costs optional.'],
+    ['🔐', 'Total privacy', 'No account, no sign-in, your data is never sent anywhere.'],
+    ['📶', 'Works offline', 'Opens anywhere, even in an underground garage.'],
+    ['💾', 'Backup & restore', 'Export to a file and restore on any phone.'],
+    ['🌐', 'Arabic & English', 'Both languages, dark or light theme.']
+  ]]
+];

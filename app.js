@@ -1,6 +1,6 @@
 /* Car Service Log — offline PWA. All data is stored locally in IndexedDB (prefix carmaint_). */
 'use strict';
-var APP_VERSION = '0.4.0';
+var APP_VERSION = '0.5.0';
 var PREFIX = 'carmaint_';
 var CATS = ['oil', 'engine', 'transmission', 'brakes', 'suspension', 'electrical', 'battery', 'ac', 'cooling', 'tires', 'body', 'glass', 'license', 'other'];
 var TYPES = ['periodic', 'repair', 'accident', 'inspection', 'other'];
@@ -488,6 +488,7 @@ function viewSettings() {
     '<button class="btn ghost block" data-act="export">' + t('exportData') + '</button><div style="height:8px"></div>' +
     '<button class="btn ghost block" data-act="import">' + t('importData') + '</button></div>';
   h += '<div class="card">' + (deferredInstall ? '<button class="btn block" data-act="install">' + t('install') + '</button><div style="height:8px"></div>' : '') +
+    '<button class="btn block" data-act="features">' + t('featuresBtn') + '</button><div style="height:8px"></div>' +
     '<button class="btn ghost block" data-act="about">ℹ️ ' + t('about') + '</button><div style="height:8px"></div>' +
     '<button class="btn danger block" data-act="wipe">' + t('deleteAll') + '</button><p class="muted small" style="text-align:center">' + t('version') + ' ' + APP_VERSION + ' · ' + t('offlineReady') + '</p></div>';
   return h;
@@ -715,6 +716,20 @@ function compressImage(file) {
   });
 }
 
+function openFeatures() {
+  var d = I18N[settings.lang] && I18N[settings.lang].featGroups ? I18N[settings.lang] : I18N.en;
+  var nFeat = d.featGroups.reduce(function (a, g) { return a + g[1].length; }, 0);
+  var h = '<div class="feat-hero"><img src="icons/icon-192.png" alt=""><div><div class="feat-name">CarHP</div><h3>' + esc(d.featTitle) + '</h3></div></div>' +
+    '<p class="feat-sub">' + esc(d.featSub) + '</p>' +
+    '<div class="feat-stats">' + d.featStats.map(function (x) { return '<div><b>' + esc(x[0].replace('{n}', nFeat)) + '</b><span>' + esc(x[1]) + '</span></div>'; }).join('') + '</div>' +
+    d.featGroups.map(function (g) {
+      return '<h4 class="feat-g">' + esc(g[0]) + '</h4><div class="feat-grid">' + g[1].map(function (f) {
+        return '<div class="feat"><div class="fi">' + f[0] + '</div><div><b>' + esc(f[1]) + '</b><p>' + esc(f[2]) + '</p></div></div>';
+      }).join('') + '</div>';
+    }).join('') +
+    '<button class="btn block" data-act="closeSheet" style="margin-top:16px">' + t('close') + '</button>';
+  openSheet(d.featuresBtn.replace(/^✨\s*/, ''), h);
+}
 function openAbout() {
   var ar = settings.lang === 'ar';
   $('aboutBox').innerHTML = '<img class="logo" src="icons/icon-192.png" alt="CarHP">' +
@@ -858,6 +873,7 @@ document.addEventListener('click', function (e) {
     else if (a === 'export') exportData();
     else if (a === 'import') { $('importInput').value = ''; $('importInput').click(); }
     else if (a === 'about') openAbout();
+    else if (a === 'features') openFeatures();
     else if (a === 'closeAbout') history.back();
     else if (a === 'gotoRecurring') { state.tab = 'history'; state.histType = 'recurring'; render(); }
     else if (a === 'install' && deferredInstall) { deferredInstall.prompt(); deferredInstall = null; }
