@@ -1,6 +1,6 @@
 /* Car Service Log — offline PWA. All data is stored locally in IndexedDB (prefix carmaint_). */
 'use strict';
-var APP_VERSION = '0.3.1';
+var APP_VERSION = '0.4.0';
 var PREFIX = 'carmaint_';
 var CATS = ['oil', 'engine', 'transmission', 'brakes', 'suspension', 'electrical', 'battery', 'ac', 'cooling', 'tires', 'body', 'glass', 'license', 'other'];
 var TYPES = ['periodic', 'repair', 'accident', 'inspection', 'other'];
@@ -55,6 +55,22 @@ function toast(msg) { var el = $('toast'); el.textContent = msg; el.classList.ad
 function recTotal(r) {
   var p = (r.parts || []).reduce(function (a, x) { return a + num(x.cost) * (num(x.qty) || 1); }, 0);
   return p + num(r.laborCost) + num(r.otherCost);
+}
+
+// A visit can have several categories (older visits stored one in r.category)
+function recCats(r) { var c = (r.categories && r.categories.length) ? r.categories : [r.category || 'other']; return c.filter(function (x) { return CATS.indexOf(x) >= 0; }).length ? c : ['other']; }
+function catLabel(r) { return recCats(r).map(function (c) { return t('cat_' + c); }).join(' + '); }
+function catIcons(r) { return recCats(r).map(function (c) { return CAT_ICON[c]; }).join(''); }
+// Cost per category: a part counts for its own category; labor, other costs and untagged parts are split evenly
+function catCosts(r) {
+  var cs = recCats(r), out = {}, shared = num(r.laborCost) + num(r.otherCost);
+  cs.forEach(function (c) { out[c] = 0; });
+  (r.parts || []).forEach(function (p) {
+    var v = num(p.cost) * (num(p.qty) || 1);
+    if (p.cat && out[p.cat] != null) out[p.cat] += v; else shared += v;
+  });
+  cs.forEach(function (c) { out[c] += shared / cs.length; });
+  return out;
 }
 
 /* ---------- storage (IndexedDB) ---------- */
@@ -128,10 +144,10 @@ function warranties(c) {
 function dueServices(c) {
   var recs = carRecords(c), seen = {}, out = [];
   recs.forEach(function (r) {
-    var key = r.category + '|' + norm(r.title);
+    var key = recCats(r).slice().sort().join(',') + '|' + norm(r.title);
     if (seen[key]) return; seen[key] = 1;
     if (!r.nextDate && !r.nextKm) return;
-    var d = { record: r, title: r.title || t('cat_' + r.category) };
+    var d = { record: r, title: r.title || catLabel(r) };
     if (r.nextDate) d.daysLeft = daysBetween(todayStr(), r.nextDate);
     if (r.nextKm && c.currentKm) d.kmLeft = num(r.nextKm) - num(c.currentKm);
     var over = (d.daysLeft != null && d.daysLeft < 0) || (d.kmLeft != null && d.kmLeft < 0);
@@ -145,13 +161,13 @@ function recurringFaults(c) {
   var groups = {};
   carRecords(c).forEach(function (r) {
     if (r.type !== 'repair') return;
-    (groups[r.category] = groups[r.category] || []).push(r);
+    recCats(r).forEach(function (c) { (groups[c] = groups[c] || []).push(r); });
   });
   return Object.keys(groups).filter(function (k) { return groups[k].length >= 2; }).map(function (k) {
     var rs = groups[k].slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     var gaps = []; for (var i = 1; i < rs.length; i++) gaps.push(daysBetween(rs[i - 1].date, rs[i].date));
     var avg = gaps.reduce(function (a, b) { return a + b; }, 0) / gaps.length;
-    return { cat: k, records: rs, count: rs.length, avgDays: Math.round(avg), fast: gaps.some(function (g) { return g < 90; }), cost: rs.reduce(function (a, r) { return a + recTotal(r); }, 0) };
+    return { cat: k, records: rs, count: rs.length, avgDays: Math.round(avg), fast: gaps.some(function (g) { return g < 90; }), cost: rs.reduce(function (a, r) { return a + (catCosts(r)[k] || 0); }, 0) };
   }).sort(function (a, b) { return b.count - a.count; });
 }
 function alertsFor(c) {
@@ -241,9 +257,9 @@ function recItem(r) {
   var badges = '';
   if ((r.parts || []).some(function (p) { return num(p.warrantyMonths) || num(p.warrantyKm); })) badges += '<span class="badge">🛡️</span>';
   if ((r.photos || []).length) badges += '<span class="badge">📷 ' + r.photos.length + '</span>';
-  return '<li class="item" data-rec="' + r.id + '"><div class="ico ' + r.type + '">' + (CAT_ICON[r.category] || TYPE_ICON[r.type]) + '</div>' +
-    '<div class="body"><div class="t">' + esc(r.title || t('cat_' + r.category)) + badges + '</div>' +
-    '<div class="s">' + fmtDate(r.date) + (r.km ? ' · <span class="num">' + fmtN(r.km) + '</span> km' : '') + ' · ' + esc(t('type_' + r.type)) + '</div></div>' +
+  return '<li class="item" data-rec="' + r.id + '"><div class="ico ' + r.type + '">' + (CAT_ICON[recCats(r)[0]] || TYPE_ICON[r.type]) + '</div>' +
+    '<div class="body"><div class="t">' + esc(r.title || catLabel(r)) + badges + '</div>' +
+    '<div class="s">' + (recCats(r).length > 1 || r.title ? esc(catLabel(r)) + ' · ' : '') + fmtDate(r.date) + (r.km ? ' · <span class="num">' + fmtN(r.km) + '</span> km' : '') + ' · ' + esc(t('type_' + r.type)) + '</div></div>' +
     '<div class="amt num">' + fmtN(recTotal(r)) + '</div></li>';
 }
 
@@ -298,7 +314,7 @@ function viewHistory() {
   var list = recs.filter(function (r) {
     if (state.histType !== 'all' && r.type !== state.histType) return false;
     if (!q) return true;
-    var hay = norm([r.title, r.cause, r.details, r.workshop, r.notes, t('cat_' + r.category)].concat((r.parts || []).map(function (p) { return p.name; })).join(' '));
+    var hay = norm([r.title, r.cause, r.details, r.workshop, r.notes, catLabel(r)].concat((r.parts || []).map(function (p) { return p.name; })).join(' '));
     return hay.indexOf(q) >= 0;
   });
   if (!list.length) return h + '<div class="card muted">' + t('noRecords') + '</div>';
@@ -443,7 +459,7 @@ function viewReports() {
     tile(t('highestMonth'), total ? monthName(hiM) : '—') + tile(t('visits'), fmtN(yr.length)) + '</div>';
   h += '<div class="card"><h2>' + t('monthlyCost') + ' ' + Y + '</h2>' + barChart(months.map(function (v, i) { return { label: monthName(i, 'narrow'), value: v, tip: monthName(i) + ': ' + money(v) }; }), { label: t('monthlyCost') }) +
     '<details><summary>' + t('monthTable') + '</summary><table class="t">' + months.map(function (v, i) { return '<tr><td>' + monthName(i) + '</td><td class="n">' + money(v) + '</td></tr>'; }).join('') + '</table></details></div>';
-  var byCat = {}; yr.forEach(function (r) { byCat[r.category] = (byCat[r.category] || 0) + recTotal(r); });
+  var byCat = {}; yr.forEach(function (r) { var cc = catCosts(r); Object.keys(cc).forEach(function (k) { byCat[k] = (byCat[k] || 0) + cc[k]; }); });
   var catRows = Object.keys(byCat).map(function (k) { return { label: t('cat_' + k), value: byCat[k] }; }).sort(function (a, b) { return b.value - a.value; });
   h += '<div class="card"><h2>' + t('byCategory') + '</h2>' + (catRows.length ? hbars(catRows) : '<div class="muted">' + t('noData') + '</div>') + '</div>';
   var byType = {}; yr.forEach(function (r) { byType[r.type] = (byType[r.type] || 0) + recTotal(r); });
@@ -543,14 +559,14 @@ function carForm(c) {
 var formPhotos = [];
 function recordForm(r) {
   var c = car(), isNew = !r;
-  r = r ? JSON.parse(JSON.stringify(r)) : { id: uid(), carId: c.id, type: 'periodic', date: todayStr(), km: c.currentKm || '', category: 'oil', parts: [], photos: [] };
+  r = r ? JSON.parse(JSON.stringify(r)) : { id: uid(), carId: c.id, type: 'periodic', date: todayStr(), km: c.currentKm || '', categories: ['oil'], parts: [], photos: [] };
   formPhotos = (r.photos || []).slice();
   var titles = {}, shops = {}, partsN = {};
   state.records.forEach(function (x) { if (x.title) titles[x.title] = 1; if (x.workshop) shops[x.workshop] = 1; (x.parts || []).forEach(function (p) { if (p.name) partsN[p.name] = 1; }); });
   var dl = function (id, o) { return '<datalist id="' + id + '">' + Object.keys(o).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>'; };
   var h = '<div class="muted small">' + t('recordType') + '</div><div class="seg" id="rType">' + TYPES.map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (r.type === x ? 'on' : '') + '">' + TYPE_ICON[x] + ' ' + esc(t('type_' + x)) + '</button>'; }).join('') + '</div>' +
     '<div class="grid2">' + field(t('date') + ' *', inp('rDate', r.date, 'date')) + field(t('km'), inp('rKm', r.km, 'number')) + '</div>' +
-    field(t('category'), '<select id="rCat">' + CATS.map(function (x) { return '<option value="' + x + '"' + (r.category === x ? ' selected' : '') + '>' + CAT_ICON[x] + ' ' + esc(t('cat_' + x)) + '</option>'; }).join('') + '</select>') +
+    '<div class="muted small">' + t('category') + ' <span class="small">(' + t('catMulti') + ')</span></div><div class="chips wrap" id="rCats">' + CATS.map(function (x) { return '<button type="button" class="chip' + (recCats(r).indexOf(x) >= 0 ? ' on' : '') + '" data-c="' + x + '" aria-pressed="' + (recCats(r).indexOf(x) >= 0) + '">' + CAT_ICON[x] + ' ' + esc(t('cat_' + x)) + '</button>'; }).join('') + '</div>' +
     field(t('title'), inp('rTitle', r.title, 'text', ' list="dlTitles" placeholder="' + esc(t('titlePh')) + '"')) + dl('dlTitles', titles) +
     '<div id="causeWrap">' + field(t('cause'), '<textarea id="rCause" placeholder="' + esc(t('causePh')) + '">' + esc(r.cause) + '</textarea>') + '</div>' +
     field(t('details'), '<textarea id="rDetails">' + esc(r.details) + '</textarea>') +
@@ -564,7 +580,21 @@ function recordForm(r) {
     field('', '') + field(t('notes'), '<textarea id="rNotes">' + esc(r.notes) + '</textarea>') +
     '<button class="btn block" id="rSave">' + t('save') + '</button>';
   openSheet(isNew ? t('addRecord') : t('edit'), h, function () {
-    var type = r.type;
+    var type = r.type, selCats = recCats(r).slice();
+    $('rCats').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var c = b.dataset.c, i = selCats.indexOf(c);
+      if (i >= 0) { if (selCats.length === 1) return; selCats.splice(i, 1); } else selCats.push(c);
+      b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0);
+      syncPartCats();
+    };
+    function syncPartCats() {
+      Array.prototype.forEach.call(document.querySelectorAll('#partsBox .pCatWrap'), function (w) {
+        var sel = w.querySelector('select'), cur = sel.value || sel.dataset.v;
+        sel.innerHTML = '<option value="">' + esc(t('sharedCat')) + '</option>' + selCats.map(function (c) { return '<option value="' + c + '"' + (c === cur ? ' selected' : '') + '>' + CAT_ICON[c] + ' ' + esc(t('cat_' + c)) + '</option>'; }).join('');
+        w.style.display = selCats.length > 1 ? '' : 'none';
+      });
+    }
     function syncType() { $('causeWrap').style.display = (type === 'repair' || type === 'accident') ? '' : 'none'; }
     syncType();
     $('rType').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; type = b.dataset.v; Array.prototype.forEach.call(this.children, function (x) { x.classList.toggle('on', x === b); }); syncType(); };
@@ -573,15 +603,16 @@ function recordForm(r) {
       var d = document.createElement('div'); d.className = 'part';
       d.innerHTML = '<button type="button" class="rm" aria-label="remove">×</button>' + field(t('partName'), '<input type="text" class="pName" list="dlParts" value="' + esc(p.name) + '">') +
         '<div class="grid2">' + field(t('partCost'), '<input type="number" inputmode="decimal" class="pCost" value="' + esc(p.cost) + '">') + field(t('qty'), '<input type="number" inputmode="numeric" class="pQty" value="' + esc(p.qty || 1) + '">') +
-        field(t('warrantyMonths'), '<input type="number" inputmode="numeric" class="pWm" value="' + esc(p.warrantyMonths) + '">') + field(t('warrantyKm'), '<input type="number" inputmode="numeric" class="pWk" value="' + esc(p.warrantyKm) + '">') + '</div>';
+        field(t('warrantyMonths'), '<input type="number" inputmode="numeric" class="pWm" value="' + esc(p.warrantyMonths) + '">') + field(t('warrantyKm'), '<input type="number" inputmode="numeric" class="pWk" value="' + esc(p.warrantyKm) + '">') + '</div>' +
+        '<div class="pCatWrap">' + field(t('partCat'), '<select class="pCat" data-v="' + esc(p.cat || '') + '"></select>') + '</div>';
       d.querySelector('.rm').onclick = function () { d.remove(); calc(); };
-      box.appendChild(d);
+      box.appendChild(d); syncPartCats();
     }
     (r.parts || []).forEach(partRow);
     $('addPart').onclick = function () { partRow({}); var l = box.lastChild.querySelector('.pName'); l.focus(); };
     function readParts() {
       return Array.prototype.map.call(box.children, function (d) {
-        return { name: d.querySelector('.pName').value.trim(), cost: num(d.querySelector('.pCost').value), qty: num(d.querySelector('.pQty').value) || 1, warrantyMonths: num(d.querySelector('.pWm').value) || '', warrantyKm: num(d.querySelector('.pWk').value) || '' };
+        return { name: d.querySelector('.pName').value.trim(), cost: num(d.querySelector('.pCost').value), qty: num(d.querySelector('.pQty').value) || 1, warrantyMonths: num(d.querySelector('.pWm').value) || '', warrantyKm: num(d.querySelector('.pWk').value) || '', cat: selCats.length > 1 ? (d.querySelector('.pCat').value || '') : '' };
       }).filter(function (p) { return p.name || p.cost; });
     }
     function calc() { $('rTotal').textContent = money(recTotal({ parts: readParts(), laborCost: $('rLabor').value, otherCost: $('rOther').value })); }
@@ -606,7 +637,7 @@ function recordForm(r) {
     $('rSave').onclick = function () {
       var date = $('rDate').value; if (!date) { $('rDate').focus(); toast(t('required')); return; }
       var o = Object.assign(r, {
-        type: type, date: date, km: num($('rKm').value) || '', category: $('rCat').value, title: $('rTitle').value.trim(),
+        type: type, date: date, km: num($('rKm').value) || '', categories: selCats.slice(), category: selCats[0], title: $('rTitle').value.trim(),
         cause: (type === 'repair' || type === 'accident') ? $('rCause').value : '', details: $('rDetails').value, workshop: $('rShop').value.trim(),
         parts: readParts(), laborCost: num($('rLabor').value) || '', otherCost: num($('rOther').value) || '',
         nextDate: $('rNextDate').value, nextKm: num($('rNextKm').value) || '', photos: formPhotos, notes: $('rNotes').value, updatedAt: Date.now()
@@ -626,7 +657,7 @@ function recordDetail(id) {
   var r = state.records.find(function (x) { return x.id === id; }); if (!r) return;
   var c = state.cars.find(function (x) { return x.id === r.carId; }) || car();
   var ws = {}; warranties(c).forEach(function (w) { if (w.record.id === r.id) ws[norm(w.part)] = w; });
-  var h = '<div class="muted">' + TYPE_ICON[r.type] + ' ' + esc(t('type_' + r.type)) + ' · ' + CAT_ICON[r.category] + ' ' + esc(t('cat_' + r.category)) + '</div>' +
+  var h = '<div class="muted">' + TYPE_ICON[r.type] + ' ' + esc(t('type_' + r.type)) + ' · ' + recCats(r).map(function (c) { return CAT_ICON[c] + ' ' + esc(t('cat_' + c)); }).join(' · ') + '</div>' +
     '<dl class="kv" style="margin:10px 0">' +
     '<dt>' + t('date') + '</dt><dd>' + fmtDate(r.date) + '</dd>' +
     (r.km ? '<dt>' + t('km') + '</dt><dd class="num">' + fmtN(r.km) + '</dd>' : '') +
@@ -643,7 +674,7 @@ function recordDetail(id) {
         wb = '<br><span class="badge ' + (st === 'expired' ? 'bad' : st === 'soon' ? 'warn' : 'good') + '">🛡️ ' + (st === 'expired' ? t('expired') : st === 'soon' ? t('soon') : t('active')) +
           (w && w.expDate ? ' · ' + t('until') + ' ' + fmtDate(w.expDate) : !w && p.warrantyMonths ? ' · ' + fmtDate(addMonths(r.date, num(p.warrantyMonths))) : '') + '</span>';
       }
-      return '<tr><td>' + esc(p.name) + wb + '</td><td>' + (p.qty || 1) + '</td><td class="n">' + fmtN(num(p.cost) * (num(p.qty) || 1)) + '</td></tr>';
+      return '<tr><td>' + (p.cat && recCats(r).length > 1 ? CAT_ICON[p.cat] + ' ' : '') + esc(p.name) + wb + '</td><td>' + (p.qty || 1) + '</td><td class="n">' + fmtN(num(p.cost) * (num(p.qty) || 1)) + '</td></tr>';
     }).join('') + '</table>';
   }
   h += '<table class="t" style="margin-top:8px">' + (num(r.laborCost) ? '<tr><td>' + t('laborCost') + '</td><td class="n">' + money(r.laborCost) + '</td></tr>' : '') +
@@ -652,7 +683,7 @@ function recordDetail(id) {
   if ((r.photos || []).length) h += '<h4>' + t('photos') + '</h4><div class="photos" id="dPhotos">' + r.photos.map(function (p, i) { return '<div class="ph"><img src="' + p + '" data-view="' + i + '" alt=""></div>'; }).join('') + '</div>';
   if (r.notes) h += '<h4>' + t('notes') + '</h4><p style="white-space:pre-wrap">' + esc(r.notes) + '</p>';
   h += '<div class="row" style="margin-top:16px"><button class="btn" id="dEdit">' + t('edit') + '</button><button class="btn danger" id="dDel">' + t('delete') + '</button></div>';
-  openSheet(r.title || t('cat_' + r.category), h, function () {
+  openSheet(r.title || catLabel(r), h, function () {
     if ($('dPhotos')) $('dPhotos').onclick = function (e) { if (e.target.dataset.view != null) viewImg(r.photos[+e.target.dataset.view]); };
     $('dEdit').onclick = function () { recordForm(r); };
     $('dDel').onclick = function () {
@@ -736,7 +767,7 @@ function buildReport(c, o) {
       return esc(p.name) + (p.qty > 1 ? ' ×' + p.qty : '') + w;
     }).join('<br>');
     var photos = o.photos && (r.photos || []).length ? '<div class="ph">' + r.photos.map(function (p) { return '<img src="' + p + '">'; }).join('') + '</div>' : '';
-    return '<tr><td>' + fmtDate(r.date) + '</td><td class="n">' + (r.km ? fmtN(r.km) : '') + '</td><td><b>' + esc(r.title || t('cat_' + r.category)) + '</b><br><small>' + esc(t('type_' + r.type)) + ' · ' + esc(t('cat_' + r.category)) + (r.workshop ? ' · ' + esc(r.workshop) : '') + '</small>' +
+    return '<tr><td>' + fmtDate(r.date) + '</td><td class="n">' + (r.km ? fmtN(r.km) : '') + '</td><td><b>' + esc(r.title || catLabel(r)) + '</b><br><small>' + esc(t('type_' + r.type)) + ' · ' + esc(catLabel(r)) + (r.workshop ? ' · ' + esc(r.workshop) : '') + '</small>' +
       (r.cause ? '<br><small>' + esc(r.cause) + '</small>' : '') + (r.details ? '<br><small>' + esc(r.details) + '</small>' : '') + (!o.priv && r.notes ? '<br><small><i>' + esc(r.notes) + '</i></small>' : '') + photos + '</td><td>' + parts + '</td>' +
       (o.costs ? '<td class="n">' + fmtN(recTotal(r)) + '</td>' : '') + '</tr>';
   }).join('');
@@ -797,6 +828,9 @@ function loadDemo() {
     if (age >= 5) recs.push({ id: uid(), carId: c.id, type: 'repair', category: 'ac', title: ar ? 'إصلاح التكييف' : 'A/C repair', cause: ar ? 'التكييف مش بيبرد — تسريب فريون' : 'A/C not cooling — refrigerant leak', date: d(yy, 6, 22), km: km - 1500, workshop: ar ? 'ورشة الأمل' : 'Al Amal garage', parts: [{ name: ar ? 'شحن فريون' : 'Refrigerant recharge', cost: Math.round(700 * f), qty: 1 }], laborCost: Math.round(400 * f), photos: [] });
     if (age === 7) recs.push({ id: uid(), carId: c.id, type: 'repair', category: 'suspension', title: ar ? 'تغيير مساعدين أمامي' : 'Front shock absorbers', cause: ar ? 'خبط في العفشة' : 'Knocking in suspension', date: d(yy, 9, 9), km: km - 800, workshop: ar ? 'ورشة الأمل' : 'Al Amal garage', parts: [{ name: ar ? 'مساعدين أمامي' : 'Front shocks', cost: 6500, qty: 2, warrantyMonths: 12, warrantyKm: 20000 }], laborCost: 800, photos: [] });
   }
+  var mc = new Date(); mc.setMonth(mc.getMonth() - 5); mc.setDate(14);
+  recs.push({ id: uid(), carId: c.id, type: 'periodic', categories: ['oil', 'brakes', 'tires'], category: 'oil', title: ar ? 'صيانة 125 ألف' : '125k service', date: ymd(mc), km: km - 7000, workshop: ar ? 'مركز الخدمة' : 'Service center',
+    parts: [{ name: ar ? 'زيت محرك 4 لتر' : 'Engine oil 4L', cost: 1500, qty: 1, cat: 'oil' }, { name: ar ? 'تيل فرامل خلفي' : 'Rear brake pads', cost: 1400, qty: 1, cat: 'brakes', warrantyMonths: 6 }, { name: ar ? 'ترصيص وزوايا' : 'Wheel balancing & alignment', cost: 600, qty: 1, cat: 'tires' }], laborCost: 450, photos: [] });
   var tm = new Date(); tm.setMonth(tm.getMonth() - 23); tm.setDate(Math.min(tm.getDate(), 28));
   recs.push({ id: uid(), carId: c.id, type: 'repair', category: 'battery', title: ar ? 'تغيير البطارية' : 'Battery replacement', cause: ar ? 'العربية مش بتدور الصبح' : 'Car would not start in the morning', date: ymd(tm), km: km - 9000, workshop: ar ? 'محل بطاريات' : 'Battery shop', parts: [{ name: ar ? 'بطارية 70 أمبير' : 'Battery 70Ah', cost: 4200, qty: 1, warrantyMonths: 24 }], laborCost: 0, photos: [] });
   var ac2 = new Date(); ac2.setMonth(ac2.getMonth() - 2); ac2.setDate(10);

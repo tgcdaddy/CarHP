@@ -83,7 +83,7 @@ var I18N = {
     deleteCarConfirm: 'حذف السيارة دي وكل زياراتها نهائياً؟', deleteRecordConfirm: 'حذف الزيارة دي؟',
     install: '📲 تثبيت التطبيق على الموبايل', saved: 'تم الحفظ ✅', deleted: 'تم الحذف',
     offlineReady: 'التطبيق بيشتغل من غير إنترنت', version: 'الإصدار',
-    selectCar: 'اختار السيارة', health: 'صحة العربية', nextLevel: 'للمستوى الجاي', theme: 'المظهر', theme_dark: '🌙 غامق', theme_light: '☀️ فاتح', theme_auto: '📱 زي الموبايل', about: 'عن التطبيق', aboutSub: 'سجل صيانة السيارة', designDev: 'التصميم والتطوير:', rights: 'جميع الحقوق محفوظة', noCopy: 'يُحظر نسخ أو إعادة توزيع هذا البرنامج بأي شكل دون إذن صريح من المؤلف.'
+    selectCar: 'اختار السيارة', health: 'صحة العربية', nextLevel: 'للمستوى الجاي', theme: 'المظهر', theme_dark: '🌙 غامق', theme_light: '☀️ فاتح', theme_auto: '📱 زي الموبايل', about: 'عن التطبيق', catMulti: 'تقدر تختار أكتر من قسم', partCat: 'القسم بتاع القطعة', sharedCat: 'مشتركة بين الأقسام', aboutSub: 'سجل صيانة السيارة', designDev: 'التصميم والتطوير:', rights: 'جميع الحقوق محفوظة', noCopy: 'يُحظر نسخ أو إعادة توزيع هذا البرنامج بأي شكل دون إذن صريح من المؤلف.'
   },
   en: {
     appName: 'CarHP',
@@ -154,6 +154,6 @@ var I18N = {
     deleteCarConfirm: 'Delete this car and all its visits permanently?', deleteRecordConfirm: 'Delete this visit?',
     install: '📲 Install the app', saved: 'Saved ✅', deleted: 'Deleted',
     offlineReady: 'Works offline', version: 'Version',
-    selectCar: 'Select car', health: 'Car health', nextLevel: 'To next level', theme: 'Theme', theme_dark: '🌙 Dark', theme_light: '☀️ Light', theme_auto: '📱 System', about: 'About', aboutSub: 'Car Service Log', designDev: 'Design & Development:', rights: 'All Rights Reserved', noCopy: 'Copying or redistributing this program in any form without explicit permission from the author is prohibited.'
+    selectCar: 'Select car', health: 'Car health', nextLevel: 'To next level', theme: 'Theme', theme_dark: '🌙 Dark', theme_light: '☀️ Light', theme_auto: '📱 System', about: 'About', catMulti: 'pick one or more', partCat: 'Part category', sharedCat: 'Shared across categories', aboutSub: 'Car Service Log', designDev: 'Design & Development:', rights: 'All Rights Reserved', noCopy: 'Copying or redistributing this program in any form without explicit permission from the author is prohibited.'
   }
 };
