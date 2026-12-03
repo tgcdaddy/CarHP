@@ -1,6 +1,6 @@
 /* Car Service Log — offline PWA. All data is stored locally in IndexedDB (prefix carmaint_). */
 'use strict';
-var APP_VERSION = '0.3.0';
+var APP_VERSION = '0.3.1';
 var PREFIX = 'carmaint_';
 var CATS = ['oil', 'engine', 'transmission', 'brakes', 'suspension', 'electrical', 'battery', 'ac', 'cooling', 'tires', 'body', 'glass', 'license', 'other'];
 var TYPES = ['periodic', 'repair', 'accident', 'inspection', 'other'];
@@ -883,4 +883,18 @@ openDB().then(function (d) {
   render();
 }).catch(function (e) { $('main').innerHTML = '<div class="card">Storage error: ' + esc(e && e.message || e) + '</div>'; });
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-try { if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+try {
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    var hadController = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      reg.update().catch(function () {});
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); });
+    }).catch(function () {});
+    // a new version took over: reload once so the new files show (not when a form is open)
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || reloaded) { hadController = true; return; }
+      reloaded = true;
+      if (!sheetOpen) location.reload(); else toast(settings.lang === 'ar' ? 'فيه تحديث جديد، هيظهر لما تفتح التطبيق تاني' : 'Update ready, reopen the app');
+    });
+  }
+} catch (e) {}
