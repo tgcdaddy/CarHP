@@ -83,7 +83,7 @@ var I18N = {
     deleteCarConfirm: 'حذف السيارة دي وكل زياراتها نهائياً؟', deleteRecordConfirm: 'حذف الزيارة دي؟',
     install: '📲 تثبيت التطبيق على الموبايل', saved: 'تم الحفظ ✅', deleted: 'تم الحذف',
     offlineReady: 'التطبيق بيشتغل من غير إنترنت', version: 'الإصدار',
-    selectCar: 'اختار السيارة', health: 'صحة العربية', nextLevel: 'للمستوى الجاي'
+    selectCar: 'اختار السيارة', health: 'صحة العربية', nextLevel: 'للمستوى الجاي', theme: 'المظهر', theme_dark: '🌙 غامق', theme_light: '☀️ فاتح', theme_auto: '📱 زي الموبايل'
   },
   en: {
     appName: 'CarHP',
@@ -154,6 +154,6 @@ var I18N = {
     deleteCarConfirm: 'Delete this car and all its visits permanently?', deleteRecordConfirm: 'Delete this visit?',
     install: '📲 Install the app', saved: 'Saved ✅', deleted: 'Deleted',
     offlineReady: 'Works offline', version: 'Version',
-    selectCar: 'Select car', health: 'Car health', nextLevel: 'To next level'
+    selectCar: 'Select car', health: 'Car health', nextLevel: 'To next level', theme: 'Theme', theme_dark: '🌙 Dark', theme_light: '☀️ Light', theme_auto: '📱 System'
   }
 };

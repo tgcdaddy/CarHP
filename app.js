@@ -1,6 +1,6 @@
 /* Car Service Log — offline PWA. All data is stored locally in IndexedDB (prefix carmaint_). */
 'use strict';
-var APP_VERSION = '0.1.0';
+var APP_VERSION = '0.2.0';
 var PREFIX = 'carmaint_';
 var CATS = ['oil', 'engine', 'transmission', 'brakes', 'suspension', 'electrical', 'battery', 'ac', 'cooling', 'tires', 'body', 'glass', 'license', 'other'];
 var TYPES = ['periodic', 'repair', 'accident', 'inspection', 'other'];
@@ -18,6 +18,7 @@ function loadSettings() {
   }
   if (!s.currency) s.currency = s.lang === 'ar' ? 'ج.م' : 'EGP';
   if (!s.alertDays) s.alertDays = 30;
+  if (!s.theme) s.theme = 'dark';
   return s;
 }
 function saveSettings() { try { localStorage.setItem(PREFIX + 'settings', JSON.stringify(settings)); } catch (e) {} }
@@ -198,7 +199,16 @@ function applyLang() {
   document.documentElement.lang = settings.lang;
   document.documentElement.dir = L.dir;
   document.title = t('appName');
+  applyTheme();
 }
+var darkMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+  var th = settings.theme === 'auto' ? (darkMQ && darkMQ.matches ? 'dark' : 'light') : settings.theme;
+  document.documentElement.setAttribute('data-theme', th);
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = th === 'light' ? '#ffffff' : '#0b0e14';
+}
+applyTheme();
+if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', function () { if (settings.theme === 'auto') applyTheme(); });
 function renderTabs() {
   var tabs = [['home', '🏠'], ['history', '📜'], ['calendar', '📅'], ['reports', '📊'], ['settings', '⚙️']];
   $('tabs').innerHTML = tabs.map(function (x) {
@@ -453,6 +463,7 @@ function viewReports() {
 
 function viewSettings() {
   var h = '<div class="card"><h2>🌐 ' + t('language') + '</h2><div class="seg">' + Object.keys(LANGS).map(function (k) { return '<button data-lang="' + k + '" class="' + (settings.lang === k ? 'on' : '') + '">' + LANGS[k].name + '</button>'; }).join('') + '</div>' +
+    '<div class="muted small">' + t('theme') + '</div><div class="seg">' + ['dark', 'light', 'auto'].map(function (k) { return '<button data-theme-set="' + k + '" class="' + (settings.theme === k ? 'on' : '') + '">' + t('theme_' + k) + '</button>'; }).join('') + '</div>' +
     '<label class="f"><span>' + t('currency') + '</span><input type="text" id="setCur" value="' + esc(settings.currency) + '"></label>' +
     '<label class="f"><span>' + t('alertDays') + '</span><input type="number" inputmode="numeric" id="setDays" value="' + settings.alertDays + '"></label></div>';
   h += '<div class="card"><h2>🚗 ' + t('cars') + '<button class="btn ghost sm" data-act="addCar">＋ ' + t('addCar') + '</button></h2><ul class="list">' +
@@ -468,14 +479,15 @@ function viewSettings() {
 /* ---------- sheets (bottom panels) ---------- */
 var sheetOpen = false;
 function openSheet(title, html, onReady) {
+  $('pane').oninput = null;
   $('pane').innerHTML = '<div class="hd"><h3>' + esc(title) + '</h3><button data-act="closeSheet" aria-label="close">✕</button></div>' + html;
-  $('sheet').classList.add('open'); $('pane').scrollTop = 0;
+  $('sheet').classList.add('open'); $('pane').scrollTop = 0; document.body.classList.add('lock');
   if (!sheetOpen) { sheetOpen = true; try { history.pushState({ sheet: 1 }, ''); } catch (e) {} }
   if (onReady) onReady();
 }
 function closeSheet(fromPop) {
   if (!sheetOpen) return;
-  sheetOpen = false; $('sheet').classList.remove('open'); $('pane').innerHTML = '';
+  sheetOpen = false; $('sheet').classList.remove('open'); $('pane').innerHTML = ''; document.body.classList.remove('lock');
   if (!fromPop) { try { history.back(); } catch (e) {} }
 }
 window.addEventListener('popstate', function () { if ($('viewer').classList.contains('open')) { $('viewer').classList.remove('open'); if (sheetOpen) history.pushState({ sheet: 1 }, ''); return; } closeSheet(true); });
@@ -572,7 +584,7 @@ function recordForm(r) {
       }).filter(function (p) { return p.name || p.cost; });
     }
     function calc() { $('rTotal').textContent = money(recTotal({ parts: readParts(), laborCost: $('rLabor').value, otherCost: $('rOther').value })); }
-    $('pane').addEventListener('input', calc); calc();
+    $('pane').oninput = calc; calc();
     $('quick').onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.m) $('rNextDate').value = addMonths($('rDate').value || todayStr(), +b.dataset.m);
@@ -782,7 +794,7 @@ function loadDemo() {
 
 /* ---------- events ---------- */
 document.addEventListener('click', function (e) {
-  var el = e.target.closest('[data-tab],[data-act],[data-rec],[data-htype],[data-cal],[data-day],[data-lang],[data-editcar]');
+  var el = e.target.closest('[data-tab],[data-act],[data-rec],[data-htype],[data-cal],[data-day],[data-lang],[data-editcar],[data-theme-set]');
   if (!el) return;
   var ds = el.dataset;
   if (ds.tab) { state.tab = ds.tab; if (sheetOpen) closeSheet(); render(); return; }
@@ -808,6 +820,7 @@ document.addEventListener('click', function (e) {
   if (ds.htype) { state.histType = ds.htype; render(); return; }
   if (ds.cal) { var d = parseD(state.calMonth + '-01'); d.setMonth(d.getMonth() + +ds.cal); state.calMonth = ymd(d).slice(0, 7); state.calSel = null; render(); return; }
   if (ds.day) { state.calSel = state.calSel === ds.day ? null : ds.day; var sy = window.scrollY; render(); window.scrollTo(0, sy); return; }
+  if (ds.themeSet) { settings.theme = ds.themeSet; saveSettings(); render(); return; }
   if (ds.lang) { settings.lang = ds.lang; saveSettings(); render(); return; }
   if (ds.editcar) { carForm(state.cars.find(function (c) { return c.id === ds.editcar; })); return; }
 });
