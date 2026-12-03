@@ -1,6 +1,6 @@
 /* Car Service Log — offline PWA. All data is stored locally in IndexedDB (prefix carmaint_). */
 'use strict';
-var APP_VERSION = '0.2.0';
+var APP_VERSION = '0.3.0';
 var PREFIX = 'carmaint_';
 var CATS = ['oil', 'engine', 'transmission', 'brakes', 'suspension', 'electrical', 'battery', 'ac', 'cooling', 'tires', 'body', 'glass', 'license', 'other'];
 var TYPES = ['periodic', 'repair', 'accident', 'inspection', 'other'];
@@ -472,6 +472,7 @@ function viewSettings() {
     '<button class="btn ghost block" data-act="export">' + t('exportData') + '</button><div style="height:8px"></div>' +
     '<button class="btn ghost block" data-act="import">' + t('importData') + '</button></div>';
   h += '<div class="card">' + (deferredInstall ? '<button class="btn block" data-act="install">' + t('install') + '</button><div style="height:8px"></div>' : '') +
+    '<button class="btn ghost block" data-act="about">ℹ️ ' + t('about') + '</button><div style="height:8px"></div>' +
     '<button class="btn danger block" data-act="wipe">' + t('deleteAll') + '</button><p class="muted small" style="text-align:center">' + t('version') + ' ' + APP_VERSION + ' · ' + t('offlineReady') + '</p></div>';
   return h;
 }
@@ -490,7 +491,7 @@ function closeSheet(fromPop) {
   sheetOpen = false; $('sheet').classList.remove('open'); $('pane').innerHTML = ''; document.body.classList.remove('lock');
   if (!fromPop) { try { history.back(); } catch (e) {} }
 }
-window.addEventListener('popstate', function () { if ($('viewer').classList.contains('open')) { $('viewer').classList.remove('open'); if (sheetOpen) history.pushState({ sheet: 1 }, ''); return; } closeSheet(true); });
+window.addEventListener('popstate', function () { if ($('aboutModal').classList.contains('open')) { $('aboutModal').classList.remove('open'); return; } if ($('viewer').classList.contains('open')) { $('viewer').classList.remove('open'); if (sheetOpen) history.pushState({ sheet: 1 }, ''); return; } closeSheet(true); });
 
 function field(label, input) { return '<label class="f"><span>' + esc(label) + '</span>' + input + '</label>'; }
 function inp(id, val, type, extra) { return '<input type="' + (type || 'text') + '" id="' + id + '" value="' + esc(val == null ? '' : val) + '"' + (type === 'number' ? ' inputmode="decimal"' : '') + (extra || '') + '>'; }
@@ -683,6 +684,20 @@ function compressImage(file) {
   });
 }
 
+function openAbout() {
+  var ar = settings.lang === 'ar';
+  $('aboutBox').innerHTML = '<img class="logo" src="icons/icon-192.png" alt="CarHP">' +
+    '<h2>CarHP</h2><div class="ver">' + t('aboutSub') + ' — v' + APP_VERSION + '</div>' +
+    '<div class="box"><b>' + t('designDev') + '</b><br>' + 'Eng. Islam Sabry' + '<br>' +
+    '<a href="mailto:en_islam_sabry@yahoo.com">📧 en_islam_sabry@yahoo.com</a><br>' +
+    '<span class="copy">© 2026 – ' + t('rights') + '</span>' + (ar ? '<br><span class="copy">All Rights Reserved</span>' : '') + '</div>' +
+    '<div class="note">' + t('noCopy') + '</div>' +
+    '<button class="btn block" data-act="closeAbout">' + t('close') + '</button>';
+  $('aboutModal').classList.add('open');
+  try { history.pushState({ about: 1 }, ''); } catch (e) {}
+}
+$('aboutModal').addEventListener('click', function (e) { if (e.target === this) history.back(); });
+
 /* ---------- shareable report (self-contained HTML file) ---------- */
 function shareDialog() {
   var ar = settings.lang === 'ar';
@@ -808,6 +823,8 @@ document.addEventListener('click', function (e) {
     else if (a === 'share') shareDialog();
     else if (a === 'export') exportData();
     else if (a === 'import') { $('importInput').value = ''; $('importInput').click(); }
+    else if (a === 'about') openAbout();
+    else if (a === 'closeAbout') history.back();
     else if (a === 'gotoRecurring') { state.tab = 'history'; state.histType = 'recurring'; render(); }
     else if (a === 'install' && deferredInstall) { deferredInstall.prompt(); deferredInstall = null; }
     else if (a === 'wipe') {

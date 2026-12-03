@@ -1,5 +1,5 @@
 /* Service worker: network-first with cache fallback, so online users always get the newest version. */
-var CACHE = 'carhp-cache-v2';
+var CACHE = 'carhp-cache-v3';
 var CORE = ['./', './index.html', './app.js', './i18n.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();

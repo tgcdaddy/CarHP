@@ -153,6 +153,18 @@ details summary{cursor:pointer;color:var(--brand);font-size:14px;margin-top:8px}
 .verdict{font-size:17px;font-weight:700;margin:8px 0}
 .empty{text-align:center;padding:30px 10px}
 .empty .big{font-size:54px}
+/* About dialog */
+.modal{position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.about{width:100%;max-width:400px;max-height:92vh;overflow:auto;background:var(--card);border-radius:26px;padding:26px 22px 22px;text-align:center;position:relative;box-shadow:0 0 0 1.5px var(--brand),0 0 28px rgba(0,224,255,.25),0 0 40px rgba(255,46,99,.15)}
+.about .logo{width:104px;height:104px;border-radius:24px;display:block;margin:0 auto 12px;box-shadow:0 0 18px rgba(0,224,255,.35)}
+.about h2{margin:0;font-size:30px;font-weight:900;letter-spacing:.5px;background:linear-gradient(90deg,var(--brand),var(--brand2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.about .ver{color:var(--brand);margin:4px 0 16px;font-size:15px}
+.about .box{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px 18px;text-align:start;line-height:1.9}
+.about .box b{color:var(--strong)}
+.about .box a{color:var(--ink);text-decoration:none;direction:ltr;unicode-bidi:isolate}
+.about .copy{color:var(--ink2);font-size:13px}
+.about .note{color:var(--ink2);font-size:13px;margin:16px 4px;line-height:1.8}
 /* HUD: car health gauge */
 .hud{display:flex;gap:14px;align-items:center}
 .gauge{position:relative;width:120px;height:120px;flex:none}
@@ -187,6 +199,7 @@ details summary{cursor:pointer;color:var(--brand);font-size:14px;margin-top:8px}
 
 <div class="sheet" id="sheet"><div class="pane" id="pane"></div></div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt=""><button id="viewerClose">✕</button></div>
+<div class="modal" id="aboutModal" role="dialog" aria-modal="true"><div class="about" id="aboutBox"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="photoInput" accept="image/*" multiple hidden>
 <input type="file" id="importInput" accept="application/json,.json" hidden>
